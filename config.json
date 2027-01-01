@@ -1,0 +1,11 @@
+{
+  "rowSize": 20,
+  "minVotes": 1000,
+  "followMinRating": 7,
+  "likedMinRating": 7,
+  "digitalWindowDays": 60,
+  "newEpisodeDays": 30,
+  "digitalRegions": ["US", "GB", "IN"],
+  "blockedLanguages": ["ta", "ml"],
+  "tasteGenres": ["Thriller", "Mystery", "Crime", "Drama"]
+}

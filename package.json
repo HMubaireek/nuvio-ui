@@ -1,0 +1,14 @@
+{
+  "name": "nuvio-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Netflix-style home rows for Nuvio with English + Arabic (Tajawal) title art",
+  "scripts": {
+    "build": "node src/build.js",
+    "test": "node test/run.js",
+    "pack-private": "node scripts/pack-private.js",
+    "serve": "node scripts/serve.js"
+  },
+  "engines": { "node": ">=16.14" },
+  "dependencies": { "@napi-rs/canvas": "^1.2.1" }
+}

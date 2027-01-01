@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.cache/
+.env
+# IMDb exports: ratings and watchlist stay off GitHub
+data/private/
