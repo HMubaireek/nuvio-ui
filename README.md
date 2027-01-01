@@ -49,14 +49,14 @@ On the TV the row names and badges are in Arabic (`src/rows.js`). Descriptions a
 | # | Row | Source |
 |---|---|---|
 | 1 | Continue Watching | Built into Nuvio |
-| 2 | Tonight's Pick | One pick a day, then nine alternatives: press right for another |
+| 2 | Tonight's Pick | One pick a day, then up to 99 alternatives: press right for another |
 | 3 | New on Digital | TMDB digital dates in the last 60 days, IMDb 6.5+ |
 | 4 | My Watchlist | TMDB watchlist, newest addition first |
-| 5 | New Episodes | Followed shows with an episode in the last 30 days |
+| 5 | New Episodes | Followed shows with an episode in the last 60 days |
 | 6 | Returning Soon | Followed shows with a dated new season |
 | 7 | Short Series | 4 to 8 episodes, IMDb 7.5+ |
-| 8, 9, 10, 12 | Hooks, Masterminds, True Stories, Twists | `lists/*.json`, which you edit |
-| 11 | Hindi Thrillers | Original Hindi audio, IMDb 8+ |
+| 8, 9, 10, 12 | Hooks, Masterminds, True Stories, Twists | `lists/*.json`, which you edit, then similar films with IMDb 7+ |
+| 11 | Hindi Thrillers | Original Hindi audio, highest IMDb rating first, down to 7 |
 | 13 | Because You Liked... | TMDB recommendations for your latest films rated 7+ |
 | 14 | Under 100 Minutes | IMDb 7+ |
 | 15 | Hidden Gems | IMDb 7+, under 50,000 votes |
@@ -74,7 +74,8 @@ On the TV the row names and badges are in Arabic (`src/rows.js`). Descriptions a
   which episodes you have seen; Continue Watching does.
 - **Buttons:** an add-on can't add one, hence "press right" for Tonight's Pick.
 - **Menus and descriptions** keep Nuvio's own font.
-- Hand-picked lists skip the genre rules: if you put a title there, it shows (unless you have rated it).
+- Hand-picked lists skip the genre rules: if you put a title there, it shows (unless you have rated it). The films added
+  after them follow every rule.
 
 ## Editing
 

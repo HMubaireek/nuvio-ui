@@ -35,13 +35,29 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const pool = async (type, params, pages) => load(type, await tmdb.discover(type === 'series' ? 'tv' : 'movie', params, pages));
   const daily = (items, salt) => dailyShuffle(items, today, salt).slice(0, size);
 
-  const curated = async (name) => {
+  /**
+   * A hand-picked list, then films like it: those TMDB recommends for two or more of its titles,
+   * and those with the given TMDB themes. The additions follow the general rules; the list does not.
+   */
+  const curated = async (name, { keywords, genres, similar: useSimilar = true, series = false }) => {
     const entries = list(name);
     const ids = await mapLimit(entries, 10, (e) => tmdb.search(e.type || 'movie', e.title, e.year));
     entries.forEach((e, i) => { if (!ids[i]) console.warn(`  ! ${name}: no match for "${e.title}" (${e.year})`); });
     const of = (type) => load(type, ids.filter((_, i) => (entries[i].type || 'movie') === type));
     const items = [...await of('movie'), ...await of('series')];
-    return daily(unique(items).filter((i) => !seen.has(i) && isAvailable(i, now)), name);
+    const counts = new Map();
+    if (useSimilar) {
+      const found = await mapLimit(ids.filter((id, i) => id && (entries[i].type || 'movie') === 'movie'), 10,
+        (id) => tmdb.get(`/movie/${id}/recommendations`, { language: 'en-US' }));
+      for (const r of found.flatMap((f) => (f && f.results) || [])) counts.set(r.id, (counts.get(r.id) || 0) + 1);
+    }
+    const themed = (type) => pool(type, { with_keywords: keywords, 'vote_count.gte': 150, 'vote_average.gte': 6.5, sort_by: 'vote_count.desc' }, 15);
+    const additions = [
+      ...await load('movie', [...counts].filter(([, n]) => n >= 2).map(([id]) => id)),
+      ...await themed('movie'), ...(series ? await themed('series') : []),
+    ].filter(ready).filter(rated(7, 10000)).filter((i) => i.genres.some((g) => genres.includes(g)) && !i.genres.includes('Documentary'));
+    const picked = unique(items).filter((i) => !seen.has(i) && isAvailable(i, now));
+    return unique([...daily(picked, name), ...daily(additions, `${name}-more`)]).slice(0, size);
   };
 
   // --- From the IMDb exports -------------------------------------------------------------------
@@ -104,7 +120,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const shortSeries = daily((await pool('series', { with_type: 2, with_genres: '9648|80|18', 'vote_count.gte': 60, sort_by: 'vote_average.desc' }, 20))
     .filter((i) => i.episodes >= 4 && i.episodes <= 8 && i.seasons === 1 && !i.genres.includes('Documentary')).filter(ready).filter(rated(7.5)), 'short');
   const hindi = (await pool('movie', { with_original_language: 'hi', with_genres: 53, 'vote_count.gte': 10, sort_by: 'vote_average.desc' }, 15))
-    .filter(ready).filter(rated(8)).sort(byRating).slice(0, size);
+    .filter(ready).filter(rated(7)).sort(byRating).slice(0, size);
   const under100 = daily((await pool('movie', { 'with_runtime.gte': 60, 'with_runtime.lte': 99, 'vote_count.gte': 1200, 'vote_average.gte': 6.6, without_genres: '16,14,10402', sort_by: 'vote_average.desc' }, 15))
     .filter((i) => i.runtime && i.runtime < 100).filter(ready).filter(rated(7)), 'under100');
   const gems = daily((await pool('movie', { 'vote_count.gte': 80, 'vote_count.lte': 900, 'vote_average.gte': 6.9, with_genres: '53|9648|80', without_genres: '16,14,10402,99', 'primary_release_date.gte': '1995-01-01', sort_by: 'vote_average.desc' }, 20))
@@ -124,14 +140,30 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
     if (similar.length >= size) break;
   }
 
-  const hooks = await curated('hooks');
-  const masterminds = await curated('masterminds');
-  const trueStories = await curated('true-stories');
-  const twists = await curated('twists');
+  const hooks = await curated('hooks', {
+    keywords: '4776|1562|18233|162914|10718|1930', // race against time, hostage, one night, fugitive, kidnapping
+    genres: ['Thriller', 'Action', 'Crime', 'Mystery'],
+  });
+  const masterminds = await curated('masterminds', {
+    similar: false,
+    series: true,
+    keywords: '10051|18023|15076|226499|10453|15363|2492', // heist, mastermind, cat and mouse, manhunt, con artist, bank robbery
+    genres: ['Thriller', 'Crime', 'Mystery', 'Action', 'Action & Adventure'],
+  });
+  const trueStories = await curated('true-stories', {
+    similar: false,
+    series: true,
+    keywords: '9672|33722', // based on a true story, true crime
+    genres: ['Thriller', 'Crime', 'Mystery', 'Action', 'War', 'Action & Adventure', 'War & Politics'],
+  });
+  const twists = await curated('twists', {
+    keywords: '12565|12570', // psychological thriller, whodunit
+    genres: ['Mystery'],
+  });
 
   // One pick first, then alternatives: pressing right on the remote is "show me another".
   const movies = unique([...wanted, ...hooks, ...masterminds, ...trueStories, ...twists, ...hindi, ...gems]).filter((i) => i.type === 'movie' && rating(i) >= 7);
-  const tonight = dailyShuffle(movies, today, 'tonight').slice(0, 10).map((i, n) => (n === 0 ? { ...i, badge: TONIGHT } : i));
+  const tonight = dailyShuffle(movies, today, 'tonight').slice(0, size).map((i, n) => (n === 0 ? { ...i, badge: TONIGHT } : i));
 
   return [
     { id: 'tonight', type: 'movie', name: TONIGHT, items: tonight },

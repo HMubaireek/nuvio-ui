@@ -5,7 +5,7 @@
   "followMinRating": 7,
   "likedMinRating": 7,
   "digitalWindowDays": 60,
-  "newEpisodeDays": 30,
+  "newEpisodeDays": 60,
   "digitalRegions": ["US", "GB", "IN"],
   "blockedLanguages": ["ta", "ml"],
   "tasteGenres": ["Thriller", "Mystery", "Crime", "Drama"]
