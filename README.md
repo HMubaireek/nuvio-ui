@@ -1,7 +1,7 @@
 # nuvio-ui
 
 A personal add-on for the official [Nuvio](https://github.com/NuvioMedia/NuvioTV) TV app: Netflix-style home rows whose
-cards show the English title with the Arabic title under it, set in Tajawal. In the large banner the Arabic title opens the description.
+cards show the English title with the Arabic title under it, set in Tajawal.
 
 A GitHub Action, run every two hours, builds static files (row lists, details, images) and publishes them to GitHub Pages. Nuvio reads
 them as an ordinary add-on, so your Nuvio account, sync and updates keep working.

@@ -9,13 +9,13 @@ const { loadAccount } = require('./account');
 const { buildRows } = require('./rows');
 const { getCached, pruneCache, mapLimit } = require('./http');
 const { arabicLabels } = require('./wikidata');
-const { cleanText, describe } = require('./rules');
+const { cleanText } = require('./rules');
 const art = require('./art');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const IMAGE = 'https://image.tmdb.org/t/p';
-const ART_VERSION = 2; // bump when the artwork design changes, so Nuvio drops its cached images
+const ART_VERSION = 3; // bump when the artwork design changes, so Nuvio drops its cached images
 
 function loadEnv() {
   const file = path.join(ROOT, '.env');
@@ -45,6 +45,7 @@ function toMeta(item, urls) {
     landscapePoster: urls.card,
     background: item.backdrop ? `${IMAGE}/w1280${item.backdrop}` : undefined,
     logo: urls.logo,
+    description: item.overviewArabic || item.overview || undefined,
     releaseInfo: item.date.slice(0, 4) || undefined,
     released: item.date ? `${item.date}T00:00:00.000Z` : undefined,
     runtime: item.runtime ? `${item.runtime} min` : undefined,
@@ -56,13 +57,13 @@ function toMeta(item, urls) {
 }
 
 /** Details page: Cinemeta's cast and episode list, with our title, art and rating on top. */
-async function detailsMeta(item, meta, arabic) {
+async function detailsMeta(item, meta) {
   const body = await getCached(`https://v3-cinemeta.strem.io/meta/${item.type}/${item.imdbId}.json`, { maxAgeHours: 20, label: 'Cinemeta' }).catch(() => null);
   let base = null;
   try { base = body && JSON.parse(body.toString('utf8')).meta; } catch { /* not JSON */ }
   // A series without episodes cannot be played, so leave it to the user's other add-ons.
   if (item.type === 'series' && !(base && base.videos && base.videos.length)) return null;
-  return { ...base, ...JSON.parse(JSON.stringify(meta)), description: describe(arabic, item.overviewArabic || item.overview || (base && base.description)) };
+  return { ...base, ...JSON.parse(JSON.stringify(meta)), description: meta.description || (base && base.description) };
 }
 
 async function main() {
@@ -96,15 +97,14 @@ async function main() {
     const text = { title: item.title, arabic, badge: item.badge };
     const source = item.backdrop ? `${IMAGE}/w780${item.backdrop}` : `${IMAGE}/w780${item.poster}`;
     const cardFile = `art/${item.imdbId}-${hash([ART_VERSION, text, source])}.jpg`;
-    const logoFile = `art/${item.imdbId}-${hash([ART_VERSION, item.title])}.png`;
+    const logoFile = `art/${item.imdbId}-${hash([ART_VERSION, item.title, arabic])}.png`;
     if (!fs.existsSync(path.join(DIST, cardFile))) {
       const image = await getCached(source, { maxAgeHours: 24 * 60, label: 'TMDB image' }).catch(() => null);
       write(cardFile, await art.card({ ...text, image }));
     }
-    if (!logos.has(logoFile)) { logos.set(logoFile, true); write(logoFile, await art.logo(item)); }
+    if (!logos.has(logoFile)) { logos.set(logoFile, true); write(logoFile, await art.logo(text)); }
     const meta = toMeta(item, { card: `${baseUrl}/${cardFile}`, logo: `${baseUrl}/${logoFile}` });
-    meta.description = describe(arabic, item.overviewArabic || item.overview);
-    if (!details.has(item.imdbId)) details.set(item.imdbId, detailsMeta(item, meta, arabic));
+    if (!details.has(item.imdbId)) details.set(item.imdbId, detailsMeta(item, meta));
     const full = await details.get(item.imdbId);
     if (full) write(`meta/${item.type}/${item.imdbId}.json`, { meta: full });
     return meta;

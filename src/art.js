@@ -37,10 +37,10 @@ function fit(ctx, text, family, { max, min, maxWidth, maxLines }) {
   }
 }
 
-function drawLines(ctx, block, family, x, bottom, lineHeight, rtl) {
+function drawLines(ctx, block, family, x, bottom, lineHeight, rtl, align = 'left') {
   ctx.font = `${block.size}px ${family}`;
   ctx.direction = rtl ? 'rtl' : 'ltr';
-  ctx.textAlign = 'left';
+  ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
   block.lines.forEach((line, i) => ctx.fillText(line, x, bottom - (block.lines.length - 1 - i) * block.size * lineHeight));
   return block.lines.length * block.size * lineHeight;
@@ -93,8 +93,12 @@ async function card({ title, arabic, badge, image }) {
   return canvas.encode('jpeg', 84);
 }
 
-/** Transparent title art for the large banner and details page. Nuvio shows it at 220x100 dp. */
-async function logo({ title }) {
+/**
+ * Transparent title art for the large banner and details page. Nuvio shows it at 220x100 dp, above a description it
+ * can only draw in one plain style, so the Arabic title is drawn here: bold, a little larger than that text, and
+ * on the right edge, where the Arabic interface starts its lines.
+ */
+async function logo({ title, arabic }) {
   const W = 660;
   const H = 300;
   const canvas = createCanvas(W, H);
@@ -103,11 +107,18 @@ async function logo({ title }) {
   ctx.shadowBlur = 10;
   ctx.shadowOffsetY = 2;
   const maxWidth = W - 16;
+  const right = W - 4;
+  let bottom = H - 34; // room for the dots under letters such as ي
+  if (arabic) {
+    ctx.fillStyle = '#ffffff';
+    const block = fit(ctx, arabic, ARABIC, { max: 50, min: 34, maxWidth, maxLines: 1 });
+    bottom -= drawLines(ctx, block, ARABIC, right, bottom, 1.35, true, 'right') + 4;
+  }
   ctx.fillStyle = '#ffffff';
   // One line while it stays large enough to read from the sofa, otherwise two.
   const oneLine = fit(ctx, title, ENGLISH, { max: 92, min: 64, maxWidth, maxLines: 1 });
   const block = oneLine.lines[0] === title ? oneLine : fit(ctx, title, ENGLISH, { max: 84, min: 44, maxWidth, maxLines: 2 });
-  drawLines(ctx, block, ENGLISH, 6, H - 34, 1.08, false);
+  drawLines(ctx, block, ENGLISH, right, bottom, 1.08, false, 'right');
   return canvas.encode('png');
 }
 
