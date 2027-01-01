@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function request(url, redirects = 3) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { agent, headers: { 'User-Agent': 'nuvio-ui' } }, (res) => {
+    const req = https.get(url, { agent, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; static-site-build)' } }, (res) => {
       const { statusCode, headers } = res;
       if (statusCode >= 300 && statusCode < 400 && headers.location && redirects) {
         res.resume();

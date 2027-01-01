@@ -7,6 +7,7 @@ const { loadImdbRatings } = require('./imdb');
 const { loadPrivate } = require('./private-data');
 const { buildRows } = require('./rows');
 const { getCached, mapLimit } = require('./http');
+const { arabicLabels } = require('./wikidata');
 const art = require('./art');
 
 const ROOT = path.join(__dirname, '..');
@@ -82,8 +83,9 @@ async function main() {
   const logos = new Map();
   const details = new Map();
   const jobs = rows.flatMap((row) => row.items.map((item) => ({ row, item })));
+  const labels = await arabicLabels(new Set(jobs.filter(({ item }) => !item.arabic).map(({ item }) => item.imdbId)));
   const metas = await mapLimit(jobs, 12, async ({ item }) => {
-    const arabic = arabicTitles[item.imdbId] || item.arabic;
+    const arabic = arabicTitles[item.imdbId] || item.arabic || labels[item.imdbId];
     if (!arabic) missing.set(item.imdbId, item.title);
     const text = { title: item.title, arabic, badge: item.badge };
     const source = item.backdrop ? `${IMAGE}/w780${item.backdrop}` : `${IMAGE}/w780${item.poster}`;
@@ -116,6 +118,9 @@ async function main() {
   write('.nojekyll', Buffer.from(''));
   console.log(`\n${rows.length} rows, ${details.size} titles, ${missing.size} without an Arabic name`);
   if (process.argv.includes('--list-missing')) for (const [id, title] of missing) console.log(`${id}\t${title}`);
+  if (process.argv.includes('--list-rows')) {
+    for (const row of rows) console.log(`\n${row.name}\n  ${row.items.map((i) => `${i.title} (${i.date.slice(0, 4)}, ${i.language}, ${i.imdb[0]}${i.badge ? `, ${i.badge}` : ''}) ${arabicTitles[i.imdbId] || i.arabic || labels[i.imdbId] || '-'}`).join('\n  ')}`);
+  }
 }
 
 main().catch((error) => { console.error(error.message); process.exit(1); });

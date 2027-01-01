@@ -3,12 +3,14 @@ const { getCached } = require('./http');
 
 const HAS_ARABIC = /[\u0600-\u06FF]/;
 const DAY = 86400e3;
+// "Name (1951)" and "Name (film)" are disambiguation, not part of the name.
+const cleanArabic = (text) => text.replace(/\s*\([^)]*\)\s*$/, '').trim();
 const iso = (date) => date.toISOString().slice(0, 10);
 
 class Tmdb {
   constructor(key) {
     if (!key) throw new Error('TMDB_API_KEY is not set (see README: Setup).');
-    this.key = key;
+    this.key = key.trim();
     this.memo = new Map();
   }
 
@@ -34,7 +36,10 @@ class Tmdb {
     const kind = type === 'series' ? 'tv' : 'movie';
     const yearKey = type === 'series' ? 'first_air_date_year' : 'year';
     const found = await this.get(`/search/${kind}`, { query: title, [yearKey]: year }, 24 * 30);
-    return found && found.results[0] ? found.results[0].id : null;
+    // Exact title only: the top result for "The Call" (2020) is "The Call of the Wild".
+    const plain = (text) => (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const hit = ((found && found.results) || []).find((r) => [r.title, r.name, r.original_title, r.original_name].some((t) => plain(t) === plain(title)));
+    return hit ? hit.id : null;
   }
 
   details(type, id) {
@@ -63,7 +68,7 @@ function normalize(type, d) {
     tmdbId: d.id,
     imdbId: (d.external_ids && d.external_ids.imdb_id) || d.imdb_id || null,
     title: english,
-    arabic,
+    arabic: arabic && cleanArabic(arabic),
     language: d.original_language,
     countries: d.origin_country || [],
     genres: (d.genres || []).map((g) => g.name),
@@ -73,6 +78,7 @@ function normalize(type, d) {
     runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || (d.last_episode_to_air && d.last_episode_to_air.runtime) || null,
     poster: d.poster_path,
     backdrop: d.backdrop_path,
+    popularity: d.popularity || 0,
     episodes: d.number_of_episodes || 0,
     seasons: d.number_of_seasons || 0,
     lastEpisode: d.last_episode_to_air || null,
@@ -82,4 +88,4 @@ function normalize(type, d) {
   };
 }
 
-module.exports = { Tmdb, normalize, HAS_ARABIC, DAY, iso };
+module.exports = { Tmdb, normalize, cleanArabic, HAS_ARABIC, DAY, iso };

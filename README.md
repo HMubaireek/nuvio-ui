@@ -13,8 +13,8 @@ them as an ordinary add-on, so your Nuvio account, sync and updates keep working
    ```
    TMDB_API_KEY=your-key
    ```
-2. Export your ratings and watchlist from IMDb as `data/private/ratings.csv` and `data/private/watchlist.csv`.
-   Git ignores that folder.
+2. Export your ratings and watchlist from IMDb as `imdb-data/ratings.csv` and `imdb-data/watchlist.csv`.
+   Git ignores that folder and every other `.csv`.
 3. `npm install`, then `npm run build`. `npm run serve` serves the result at `http://localhost:7000/manifest.json`.
 
 GitHub needs two Actions secrets: `TMDB_API_KEY`, and `PRIVATE_DATA`, which is the output of `npm run pack-private`
@@ -74,8 +74,9 @@ Then hide the old Kaptain rows, or both sets appear.
 ## Editing
 
 - `lists/*.json`: `{"title": "Heat", "year": 1995}`, with `"type": "series"` for shows.
-- `lists/arabic-titles.json`: `{"tt0113277": "حرارة"}` adds or corrects an Arabic name. `npm run build -- --list-missing`
+- Arabic names come from TMDB, then Wikidata. `lists/arabic-titles.json`: `{"tt0113277": "حرارة"}` adds or corrects one. `npm run build -- --list-missing`
   prints titles without one.
+- `lists/hidden.json`: `{"id": "tt0113277", "title": "Heat"}` hides a title from every row.
 - `config.json`: row size, rating limits, date windows.
 
 ## Credits

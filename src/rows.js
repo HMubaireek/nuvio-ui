@@ -13,14 +13,16 @@ const unique = (items) => [...new Map(items.map((i) => [i.imdbId, i])).values()]
 async function buildRows({ tmdb, imdb, priv, config, now }) {
   const today = iso(now);
   const dayOffset = (days) => iso(new Date(now.getTime() + days * DAY));
-  const seen = new Set(priv.ratings.map((r) => r.id));
+  // lists/hidden.json removes a title everywhere, as if already watched.
+  const hidden = new Set(list('hidden').map((h) => h.id));
+  const seen = new Set([...priv.ratings.map((r) => r.id), ...hidden]);
   const size = config.rowSize;
   const rating = (i) => i.imdb[0];
   const votes = (i) => i.imdb[1];
   const byRating = (a, b) => rating(b) - rating(a) || votes(b) - votes(a);
 
   const load = async (type, ids) => (await mapLimit([...new Set(ids)].filter(Boolean), 20, (id) => tmdb.details(type, id)))
-    .filter((i) => i && i.imdbId && i.title && (i.backdrop || i.poster))
+    .filter((i) => i && i.imdbId && !hidden.has(i.imdbId) && i.title && (i.backdrop || i.poster))
     .map((i) => ({ ...i, imdb: imdb.get(i.imdbId) || [0, 0] }));
   const fresh = (i) => !seen.has(i.imdbId) && fitsTaste(i, config.blockedLanguages);
   const ready = (i) => fresh(i) && isAvailable(i, now);
@@ -81,15 +83,17 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
       .filter((i) => i.digital && i.digital >= from && i.digital <= to && fresh(i));
   };
   const newDigital = (await digital(dayOffset(-config.digitalWindowDays), today))
-    .filter(rated(6.5, 300)).sort((a, b) => b.digital.localeCompare(a.digital)).slice(0, size);
+    .filter(rated(6.5)).sort((a, b) => b.digital.localeCompare(a.digital)).slice(0, size);
   const comingDigital = (await digital(dayOffset(1), dayOffset(config.digitalWindowDays)))
-    .sort((a, b) => a.digital.localeCompare(b.digital)).slice(0, size)
+    .filter((i) => votes(i) < 200 || rating(i) >= 6) // early ratings count only once there are enough
+    .sort((a, b) => b.popularity - a.popularity).slice(0, size)
+    .sort((a, b) => a.digital.localeCompare(b.digital))
     .map((i) => ({ ...i, badge: `Digital · ${shortDate(i.digital)}` }));
 
   // --- Discovery rows ---------------------------------------------------------------------------
   const taste = (i) => i.genres.some((g) => config.tasteGenres.includes(g));
   const shortSeries = daily((await pool('series', { with_type: 2, with_genres: '9648|80|18', 'vote_count.gte': 60, sort_by: 'vote_average.desc' }, 20))
-    .filter((i) => i.episodes >= 4 && i.episodes <= 8 && i.seasons === 1).filter(ready).filter(rated(7.5)), 'short');
+    .filter((i) => i.episodes >= 4 && i.episodes <= 8 && i.seasons === 1 && !i.genres.includes('Documentary')).filter(ready).filter(rated(7.5)), 'short');
   const hindi = (await pool('movie', { with_original_language: 'hi', with_genres: 53, 'vote_count.gte': 10, sort_by: 'vote_average.desc' }, 15))
     .filter(ready).filter(rated(8)).sort(byRating).slice(0, size);
   const under100 = daily((await pool('movie', { 'with_runtime.gte': 60, 'with_runtime.lte': 99, 'vote_count.gte': 1200, 'vote_average.gte': 6.6, without_genres: '16,14,10402', sort_by: 'vote_average.desc' }, 15))

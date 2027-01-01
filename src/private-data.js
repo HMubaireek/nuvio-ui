@@ -4,7 +4,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { parseCsv } = require('./csv');
 
-const DIR = path.join(__dirname, '..', 'data', 'private');
+const DIR = path.join(__dirname, '..', 'imdb-data');
 const kind = (titleType) => (/Series/.test(titleType) ? 'series' : /Movie/.test(titleType) ? 'movie' : null);
 
 function fromCsv(ratingsText, watchlistText) {
@@ -28,7 +28,7 @@ function loadPrivate() {
     return fromCsv(fs.readFileSync(ratings, 'utf8'), fs.readFileSync(watchlist, 'utf8'));
   }
   if (process.env.PRIVATE_DATA) return unpack(process.env.PRIVATE_DATA);
-  throw new Error('No IMDb data: put ratings.csv and watchlist.csv in data/private, or set PRIVATE_DATA.');
+  throw new Error('No IMDb data: put ratings.csv and watchlist.csv in imdb-data, or set PRIVATE_DATA.');
 }
 
 module.exports = { fromCsv, pack, unpack, loadPrivate };
