@@ -5,8 +5,9 @@ const crypto = require('crypto');
 const { Tmdb } = require('./tmdb');
 const { loadImdbRatings } = require('./imdb');
 const { loadPrivate } = require('./private-data');
+const { loadAccount } = require('./account');
 const { buildRows } = require('./rows');
-const { getCached, mapLimit } = require('./http');
+const { getCached, pruneCache, mapLimit } = require('./http');
 const { arabicLabels } = require('./wikidata');
 const art = require('./art');
 
@@ -71,8 +72,13 @@ async function main() {
   const arabicTitles = JSON.parse(fs.readFileSync(path.join(ROOT, 'lists', 'arabic-titles.json'), 'utf8'));
   const now = new Date();
   const tmdb = new Tmdb(process.env.TMDB_API_KEY);
+  pruneCache();
+  const exported = loadPrivate();
+  const session = (process.env.TMDB_SESSION_ID || '').trim();
+  const priv = session ? await loadAccount(tmdb, session, exported) : exported;
+  if (!priv.watchlist.length || !priv.ratings.length) throw new Error('The watchlist or ratings came back empty; keeping the published version.');
   const imdb = await loadImdbRatings();
-  const rows = (await buildRows({ tmdb, imdb, priv: loadPrivate(), config, now })).filter((row) => {
+  const rows = (await buildRows({ tmdb, imdb, priv, config, now })).filter((row) => {
     console.log(`${String(row.items.length).padStart(3)}  ${row.name}`);
     return row.items.length > 0;
   });

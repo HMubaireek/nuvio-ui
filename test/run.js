@@ -5,6 +5,7 @@ const { parseCsv } = require('../src/csv');
 const { fromCsv, pack, unpack } = require('../src/private-data');
 const { normalize } = require('../src/tmdb');
 const { fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
+const { withDates } = require('../src/account');
 const { buildRows } = require('../src/rows');
 const art = require('../src/art');
 const { loadImage, createCanvas } = require('@napi-rs/canvas');
@@ -53,6 +54,11 @@ const tests = {
     assert.deepStrictEqual(dailyShuffle(items, '2027-01-01', 'a'), dailyShuffle(items, '2027-01-01', 'a'));
     assert.notDeepStrictEqual(dailyShuffle(items, '2027-01-01', 'a'), dailyShuffle(items, '2027-01-02', 'a'));
     assert.deepStrictEqual([...dailyShuffle(items, 'x', 'a')].sort((a, b) => a - b), items);
+  },
+  'TMDB list keeps IMDb dates, and puts titles added later first'() {
+    const live = [{ tmdbId: 9, type: 'movie' }, { tmdbId: 1, type: 'movie' }, { tmdbId: 2, type: 'movie' }, { tmdbId: 1, type: 'series' }];
+    const old = [{ id: 'tt1', tmdbId: 1, type: 'movie', added: '2020-01-01' }, { id: 'tt2', tmdbId: 2, type: 'movie', added: '2024-01-01' }, { id: 'tt3', tmdbId: null, type: 'movie', added: '2025-01-01' }];
+    assert.deepStrictEqual(withDates(live, old, 'added').map((e) => `${e.type}${e.tmdbId}`), ['movie9', 'series1', 'movie2', 'movie1']);
   },
   async 'rows: watched titles hidden, except in followed shows'() {
     const base = { releases: [], genres: ['Thriller'], keywords: [], language: 'en', overview: 'x', poster: '/p', backdrop: '/b', episodes: 6, seasons: 1, runtime: 90, date: '2015-01-01' };

@@ -27,7 +27,16 @@ function request(url, redirects = 3) {
   });
 }
 
-/** GET with a disk cache. Returns null on 404. Errors never include the URL, which may hold a key. */
+/** Drops responses nothing has refreshed for two months. */
+function pruneCache() {
+  if (!fs.existsSync(CACHE)) return;
+  for (const name of fs.readdirSync(CACHE)) {
+    const file = path.join(CACHE, name);
+    if (Date.now() - fs.statSync(file).mtimeMs > 60 * 24 * 3600e3) fs.unlinkSync(file);
+  }
+}
+
+/** GET with a disk cache; maxAgeHours 0 never touches the disk. Returns null on 404. Errors never include the URL, which may hold a key. */
 async function getCached(url, { maxAgeHours, label }) {
   const file = path.join(CACHE, crypto.createHash('sha1').update(url).digest('hex'));
   try {
@@ -39,8 +48,10 @@ async function getCached(url, { maxAgeHours, label }) {
       const res = await request(url);
       if (res.status === 404) return null;
       if (res.status === 200) {
-        fs.mkdirSync(CACHE, { recursive: true });
-        fs.writeFileSync(file, res.body);
+        if (maxAgeHours > 0) {
+          fs.mkdirSync(CACHE, { recursive: true });
+          fs.writeFileSync(file, res.body);
+        }
         return res.body;
       }
       problem = `HTTP ${res.status}`;
@@ -64,4 +75,4 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
-module.exports = { getCached, mapLimit };
+module.exports = { getCached, pruneCache, mapLimit };

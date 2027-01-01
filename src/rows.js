@@ -15,7 +15,10 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const dayOffset = (days) => iso(new Date(now.getTime() + days * DAY));
   // lists/hidden.json removes a title everywhere, as if already watched.
   const hidden = new Set(list('hidden').map((h) => h.id));
-  const seen = new Set([...priv.ratings.map((r) => r.id), ...hidden]);
+  // Entries carry an IMDb id, a TMDB id, or both, depending on where they came from.
+  const keys = (e) => [e.id || e.imdbId, e.tmdbId && `${e.type}:${e.tmdbId}`].filter(Boolean);
+  const seenKeys = new Set([...priv.ratings.flatMap(keys), ...hidden]);
+  const seen = { has: (e) => keys(e).some((k) => seenKeys.has(k)) };
   const size = config.rowSize;
   const rating = (i) => i.imdb[0];
   const votes = (i) => i.imdb[1];
@@ -24,7 +27,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const load = async (type, ids) => (await mapLimit([...new Set(ids)].filter(Boolean), 20, (id) => tmdb.details(type, id)))
     .filter((i) => i && i.imdbId && !hidden.has(i.imdbId) && i.title && (i.backdrop || i.poster))
     .map((i) => ({ ...i, imdb: imdb.get(i.imdbId) || [0, 0] }));
-  const fresh = (i) => !seen.has(i.imdbId) && fitsTaste(i, config.blockedLanguages);
+  const fresh = (i) => !seen.has(i) && fitsTaste(i, config.blockedLanguages);
   const ready = (i) => fresh(i) && isAvailable(i, now);
   const rated = (min, minVotes = config.minVotes) => (i) => rating(i) >= min && votes(i) >= minVotes;
   const pool = async (type, params, pages) => load(type, await tmdb.discover(type === 'series' ? 'tv' : 'movie', params, pages));
@@ -36,29 +39,31 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
     entries.forEach((e, i) => { if (!ids[i]) console.warn(`  ! ${name}: no match for "${e.title}" (${e.year})`); });
     const of = (type) => load(type, ids.filter((_, i) => (entries[i].type || 'movie') === type));
     const items = [...await of('movie'), ...await of('series')];
-    return daily(unique(items).filter((i) => !seen.has(i.imdbId) && isAvailable(i, now)), name);
+    return daily(unique(items).filter((i) => !seen.has(i) && isAvailable(i, now)), name);
   };
 
   // --- From the IMDb exports -------------------------------------------------------------------
   const resolve = async (entries) => {
-    const ids = await mapLimit(entries, 20, (e) => tmdb.fromImdb(e.id, e.type));
+    const ids = await mapLimit(entries, 20, (e) => e.tmdbId || tmdb.fromImdb(e.id, e.type));
     const of = (type) => load(type, ids.filter((_, i) => entries[i].type === type));
     return [...await of('movie'), ...await of('series')];
   };
-  // Rating comes from the local dataset, so only the best candidates need a TMDB lookup.
-  const watchlistByRating = priv.watchlist.filter((w) => !seen.has(w.id))
-    .sort((a, b) => (imdb.get(b.id) || [0])[0] - (imdb.get(a.id) || [0])[0]);
-  const wanted = (await resolve(watchlistByRating.slice(0, size * 5))).filter(ready).sort(byRating);
-  const newest = priv.watchlist.filter((w) => !seen.has(w.id)).sort((a, b) => b.added.localeCompare(a.added));
-  const order = new Map(newest.map((w, i) => [w.id, i]));
+  // Pre-sorted by the best rating at hand, so only strong candidates need a lookup.
+  const unwatched = priv.watchlist.filter((w) => !seen.has(w));
+  const score = (w) => (imdb.get(w.id) || [w.score || 0])[0];
+  const watchlistByRating = unwatched.slice().sort((a, b) => score(b) - score(a));
+  const wanted = (await resolve(watchlistByRating.slice(0, size * 8))).filter(ready).sort(byRating);
+  const newest = unwatched.slice().sort((a, b) => b.added.localeCompare(a.added));
+  const order = new Map(newest.flatMap((w, i) => keys(w).map((k) => [k, i])));
+  const position = (i) => Math.min(...keys(i).map((k) => (order.has(k) ? order.get(k) : Infinity)));
   const recentlyAdded = (await resolve(newest.slice(0, size * 3))).filter(ready)
-    .sort((a, b) => order.get(a.imdbId) - order.get(b.imdbId)).slice(0, size);
+    .sort((a, b) => position(a) - position(b)).slice(0, size);
 
   // --- Followed shows: rated 7+ or on the watchlist, plus lists/following.json ------------------
   const followedIds = [
     ...priv.ratings.filter((r) => r.type === 'series' && r.rating >= config.followMinRating),
     ...priv.watchlist.filter((w) => w.type === 'series'),
-  ].map((r) => ({ id: r.id, type: 'series' }));
+  ];
   const extra = list('following');
   const extraIds = await mapLimit(extra, 10, (e) => tmdb.search('series', e.title, e.year));
   const followed = unique([...await resolve(followedIds), ...await load('series', extraIds)]);
@@ -109,7 +114,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   let similar = [];
   for (const source of liked) {
-    const id = await tmdb.fromImdb(source.id, 'movie');
+    const id = source.tmdbId || await tmdb.fromImdb(source.id, 'movie');
     const found = id ? await tmdb.get(`/movie/${id}/recommendations`, { language: 'en-US' }) : null;
     similar = unique([...similar, ...(await load('movie', ((found && found.results) || []).map((r) => r.id))).filter(ready).filter(rated(6.5))]);
     if (similar.length >= size) break;

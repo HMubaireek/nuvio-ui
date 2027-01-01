@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node src/build.js",
     "test": "node test/run.js",
+    "connect": "node scripts/connect.js",
     "pack-private": "node scripts/pack-private.js",
     "serve": "node scripts/serve.js"
   },

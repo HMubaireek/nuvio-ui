@@ -3,7 +3,7 @@
 A personal add-on for the official [Nuvio](https://github.com/NuvioMedia/NuvioTV) TV app: Netflix-style home rows whose
 artwork shows the English title with the Arabic title under it, set in Tajawal.
 
-A daily GitHub Action builds static files (row lists, details, images) and publishes them to GitHub Pages. Nuvio reads
+A GitHub Action, run every two hours, builds static files (row lists, details, images) and publishes them to GitHub Pages. Nuvio reads
 them as an ordinary add-on, so your Nuvio account, sync and updates keep working.
 
 ## Setup
@@ -13,12 +13,15 @@ them as an ordinary add-on, so your Nuvio account, sync and updates keep working
    ```
    TMDB_API_KEY=your-key
    ```
-2. Export your ratings and watchlist from IMDb as `imdb-data/ratings.csv` and `imdb-data/watchlist.csv`.
+2. `npm run connect` links your TMDB account (you approve it once in the browser), saves the key and session as GitHub
+   secrets and starts a build. From then on, titles you add to your watchlist or rate on themoviedb.org reach the rows
+   within about two hours.
+3. Optional: export your ratings and watchlist from IMDb as `imdb-data/ratings.csv` and `imdb-data/watchlist.csv`.
    Git ignores that folder and every other `.csv`.
-3. `npm install`, then `npm run build`. `npm run serve` serves the result at `http://localhost:7000/manifest.json`.
+4. `npm install`, then `npm run build`. `npm run serve` serves the result at `http://localhost:7000/manifest.json`.
 
-GitHub needs two Actions secrets: `TMDB_API_KEY`, and `PRIVATE_DATA`, which is the output of `npm run pack-private`
-(ids, types, ratings and dates only). Refresh `PRIVATE_DATA` after each new IMDb export.
+The IMDb export supplies the original dates, which a TMDB import loses, and any rating the import missed. GitHub gets it as
+the `PRIVATE_DATA` secret, the output of `npm run pack-private` (ids, types, ratings and dates only).
 
 **What is public:** the titles in your rows, including your watchlist and followed shows. Your ratings are not published.
 
@@ -46,7 +49,7 @@ Then hide the old Kaptain rows, or both sets appear.
 | 1 | Continue Watching | Built into Nuvio |
 | 2 | Tonight's Pick | One pick a day, then nine alternatives: press right for another |
 | 3 | New on Digital | TMDB digital dates in the last 60 days, IMDb 6.5+ |
-| 4 | My Watchlist | IMDb export, highest rated first |
+| 4 | My Watchlist | TMDB watchlist, highest IMDb rating first |
 | 5 | New Episodes | Followed shows with an episode in the last 30 days |
 | 6 | Returning Soon | Followed shows with a dated new season |
 | 7 | Short Series | 4 to 8 episodes, IMDb 7.5+ |
@@ -57,7 +60,7 @@ Then hide the old Kaptain rows, or both sets appear.
 | 15 | Hidden Gems | IMDb 7+, under 50,000 votes |
 | 16 | Coming Soon to Digital | Dated digital releases in the next 60 days |
 | 17 | Egyptian Comedy | IMDb 7+ |
-| 18 | Recently Added | Newest additions to your IMDb watchlist |
+| 18 | Recently Added | Newest additions to your TMDB watchlist |
 
 "Followed" means a series you rated 7+ or put on your watchlist, plus anything in `lists/following.json`.
 
@@ -65,7 +68,7 @@ Then hide the old Kaptain rows, or both sets appear.
 
 - **HD:** add-ons can't see stream quality. A film counts as available once it has a digital, disc or TV release, or 180
   days after cinemas.
-- **Watched:** titles are hidden from your IMDb ratings export, not from what you play in Nuvio. New Episodes can't tell
+- **Watched:** titles are hidden once you rate them on TMDB, not from what you play in Nuvio. New Episodes can't tell
   which episodes you have seen; Continue Watching does.
 - **Buttons:** an add-on can't add one, hence "press right" for Tonight's Pick.
 - **Menus and descriptions** keep Nuvio's own font.
