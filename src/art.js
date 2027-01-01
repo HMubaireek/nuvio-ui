@@ -94,7 +94,7 @@ async function card({ title, arabic, badge, image }) {
 }
 
 /** Transparent title art for the large banner and details page. Nuvio shows it at 220x100 dp. */
-async function logo({ title, arabic }) {
+async function logo({ title }) {
   const W = 660;
   const H = 300;
   const canvas = createCanvas(W, H);
@@ -103,17 +103,11 @@ async function logo({ title, arabic }) {
   ctx.shadowBlur = 10;
   ctx.shadowOffsetY = 2;
   const maxWidth = W - 16;
-  let bottom = H - 34; // room for the dots under letters such as ي
-  if (arabic) {
-    ctx.fillStyle = '#e2e3e6';
-    const block = fit(ctx, arabic, ARABIC, { max: 42, min: 30, maxWidth, maxLines: 1 });
-    bottom -= drawLines(ctx, block, ARABIC, 6, bottom, 1.35, true) + 4;
-  }
   ctx.fillStyle = '#ffffff';
   // One line while it stays large enough to read from the sofa, otherwise two.
   const oneLine = fit(ctx, title, ENGLISH, { max: 92, min: 64, maxWidth, maxLines: 1 });
   const block = oneLine.lines[0] === title ? oneLine : fit(ctx, title, ENGLISH, { max: 84, min: 44, maxWidth, maxLines: 2 });
-  drawLines(ctx, block, ENGLISH, 6, bottom, 1.08, false);
+  drawLines(ctx, block, ENGLISH, 6, H - 34, 1.08, false);
   return canvas.encode('png');
 }
 

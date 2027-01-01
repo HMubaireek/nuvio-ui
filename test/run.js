@@ -4,7 +4,7 @@ const assert = require('assert');
 const { parseCsv } = require('../src/csv');
 const { fromCsv, pack, unpack } = require('../src/private-data');
 const { normalize } = require('../src/tmdb');
-const { cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
+const { cleanText, describe, fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
 const { withDates } = require('../src/account');
 const { buildRows } = require('../src/rows');
 const art = require('../src/art');
@@ -18,6 +18,12 @@ const tests = {
   'text loses invisible characters but keeps Arabic joiners'() {
     assert.strictEqual(cleanText('\u2028One\r\ntwo\u200b'), 'One\ntwo');
     assert.strictEqual(cleanText('\u200fمی\u200cخواهم'), '\u200fمی\u200cخواهم');
+  },
+  'description starts with the Arabic name'() {
+    assert.strictEqual(describe('حرارة', 'وصف.'), 'حرارة\nوصف.');
+    assert.strictEqual(describe('حرارة', 'Plot.'), 'حرارة\n\u200ePlot.\u200e');
+    assert.strictEqual(describe(null, 'Plot.'), 'Plot.');
+    assert.strictEqual(describe('حرارة', ''), 'حرارة');
   },
   'private data drops episodes and survives packing'() {
     const data = fromCsv(
@@ -101,8 +107,8 @@ const tests = {
     for (const row of rows) if (!['new-episodes', 'returning'].includes(row.id)) assert(!row.items.some((i) => i.title === 'Seen' || i.title === 'Followed'), row.id);
   },
   async 'title art keeps clear of every edge'() {
-    for (const [title, arabic] of [['Gypsy', 'ي ي ي'], ['Once Upon a Time in the Middle East and Somewhere Far Away', 'حدث ذات مرة في الشرق الأوسط ومكان بعيد جدا جدا عن هنا'], ['No Arabic', null]]) {
-      const img = await loadImage(await art.logo({ title, arabic }));
+    for (const title of ['Gypsy', 'Once Upon a Time in the Middle East and Somewhere Far Away', 'Heat']) {
+      const img = await loadImage(await art.logo({ title }));
       const ctx = createCanvas(img.width, img.height).getContext('2d');
       ctx.drawImage(img, 0, 0);
       const { data } = ctx.getImageData(0, 0, img.width, img.height);

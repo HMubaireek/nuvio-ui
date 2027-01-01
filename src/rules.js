@@ -54,4 +54,13 @@ const cleanText = (text) => text
   .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\ufeff\ufffc\ufffd]/g, '')
   .trim();
 
-module.exports = { cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle };
+/**
+ * Arabic title on its own line above the description. Nuvio takes the direction of the whole text from its first
+ * letter, so English under an Arabic line needs marks on both sides to keep its punctuation in place.
+ */
+function describe(arabic, text) {
+  if (!arabic || !text) return text || arabic || undefined;
+  return `${arabic}\n${/[\u0600-\u06ff]/.test(text) ? text : `\u200e${text}\u200e`}`;
+}
+
+module.exports = { cleanText, describe, fitsTaste, isAvailable, digitalDate, dailyShuffle };
