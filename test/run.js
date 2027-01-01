@@ -4,7 +4,7 @@ const assert = require('assert');
 const { parseCsv } = require('../src/csv');
 const { fromCsv, pack, unpack } = require('../src/private-data');
 const { normalize } = require('../src/tmdb');
-const { fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
+const { cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
 const { withDates } = require('../src/account');
 const { buildRows } = require('../src/rows');
 const art = require('../src/art');
@@ -14,6 +14,10 @@ const NOW = new Date('2027-01-01T12:00:00Z');
 const tests = {
   'CSV handles quotes, commas, newlines and CRLF'() {
     assert.deepStrictEqual(parseCsv('\uFEFFA,B\r\n"x, ""y""","1\n2"\r\n'), [{ A: 'x, "y"', B: '1\n2' }]);
+  },
+  'text loses invisible characters but keeps Arabic joiners'() {
+    assert.strictEqual(cleanText('\u2028One\r\ntwo\u200b'), 'One\ntwo');
+    assert.strictEqual(cleanText('\u200fمی\u200cخواهم'), '\u200fمی\u200cخواهم');
   },
   'private data drops episodes and survives packing'() {
     const data = fromCsv(

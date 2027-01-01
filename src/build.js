@@ -9,6 +9,7 @@ const { loadAccount } = require('./account');
 const { buildRows } = require('./rows');
 const { getCached, pruneCache, mapLimit } = require('./http');
 const { arabicLabels } = require('./wikidata');
+const { cleanText } = require('./rules');
 const art = require('./art');
 
 const ROOT = path.join(__dirname, '..');
@@ -28,7 +29,7 @@ function loadEnv() {
 const write = (file, data) => {
   const target = path.join(DIST, file);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, Buffer.isBuffer(data) ? data : JSON.stringify(data));
+  fs.writeFileSync(target, Buffer.isBuffer(data) ? data : JSON.stringify(data, (key, value) => (typeof value === 'string' ? cleanText(value) : value)));
 };
 const hash = (value) => crypto.createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 10);
 

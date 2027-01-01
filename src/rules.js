@@ -47,4 +47,11 @@ function dailyShuffle(items, day, salt) {
   return out;
 }
 
-module.exports = { fitsTaste, isAvailable, digitalDate, dailyShuffle };
+/** Drops characters that Nuvio's fonts draw as an empty box; keeps the joiners and direction marks Arabic needs. */
+const cleanText = (text) => text
+  .replace(/\r\n?/g, '\n')
+  .replace(/[\t\u2028\u2029]/g, ' ')
+  .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\ufeff\ufffc\ufffd]/g, '')
+  .trim();
+
+module.exports = { cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle };
