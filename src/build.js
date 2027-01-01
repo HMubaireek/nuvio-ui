@@ -15,7 +15,7 @@ const art = require('./art');
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const IMAGE = 'https://image.tmdb.org/t/p';
-const ART_VERSION = 1; // bump when the artwork design changes, so Nuvio drops its cached images
+const ART_VERSION = 2; // bump when the artwork design changes, so Nuvio drops its cached images
 
 function loadEnv() {
   const file = path.join(ROOT, '.env');
@@ -45,7 +45,7 @@ function toMeta(item, urls) {
     landscapePoster: urls.card,
     background: item.backdrop ? `${IMAGE}/w1280${item.backdrop}` : undefined,
     logo: urls.logo,
-    description: item.overview || undefined,
+    description: item.overviewArabic || item.overview || undefined,
     releaseInfo: item.date.slice(0, 4) || undefined,
     released: item.date ? `${item.date}T00:00:00.000Z` : undefined,
     runtime: item.runtime ? `${item.runtime} min` : undefined,
@@ -123,7 +123,7 @@ async function main() {
     catalogs: rows.map(({ id, type, name }) => ({ id, type, name })),
   });
   write('.nojekyll', Buffer.from(''));
-  console.log(`\n${rows.length} rows, ${details.size} titles, ${missing.size} without an Arabic name`);
+  console.log(`\n${rows.length} rows, ${details.size} titles, ${missing.size} without an Arabic name, ${new Set(jobs.filter(({ item }) => !item.overviewArabic).map(({ item }) => item.imdbId)).size} without an Arabic description`);
   if (process.argv.includes('--list-missing')) for (const [id, title] of missing) console.log(`${id}\t${title}`);
   if (process.argv.includes('--list-rows')) {
     for (const row of rows) console.log(`\n${row.name}\n  ${row.items.map((i) => `${i.title} (${i.date.slice(0, 4)}, ${i.language}, ${i.imdb[0]}${i.badge ? `, ${i.badge}` : ''}) ${arabicTitles[i.imdbId] || i.arabic || labels[i.imdbId] || '-'}`).join('\n  ')}`);

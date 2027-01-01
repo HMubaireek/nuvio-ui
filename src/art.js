@@ -71,21 +71,22 @@ async function card({ title, arabic, badge, image }) {
   let bottom = H - 28;
   if (arabic) {
     ctx.fillStyle = '#d9dade'; // opaque: translucent ink shows seams where Arabic letters join
-    const block = fit(ctx, arabic, ARABIC, { max: 32, min: 24, maxWidth, maxLines: 1 });
+    const block = fit(ctx, arabic, ARABIC, { max: 26, min: 20, maxWidth, maxLines: 1 });
     bottom -= drawLines(ctx, block, ARABIC, x, bottom, 1.35, true) + 2;
   }
   ctx.fillStyle = '#ffffff';
   drawLines(ctx, fit(ctx, title, ENGLISH, { max: 44, min: 30, maxWidth, maxLines: 2 }), ENGLISH, x, bottom, 1.12, false);
 
   if (badge) {
-    ctx.font = '22px EnSemi, ArBold';
+    ctx.font = '22px ArBold, EnSemi';
     const width = ctx.measureText(badge).width + 28;
     ctx.fillStyle = '#e50914';
     ctx.beginPath();
     ctx.roundRect(20, 20, width, 40, 8);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.direction = 'ltr';
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(badge, 34, 41);
   }
@@ -105,7 +106,7 @@ async function logo({ title, arabic }) {
   let bottom = H - 34; // room for the dots under letters such as ي
   if (arabic) {
     ctx.fillStyle = '#e2e3e6';
-    const block = fit(ctx, arabic, ARABIC, { max: 58, min: 38, maxWidth, maxLines: 1 });
+    const block = fit(ctx, arabic, ARABIC, { max: 42, min: 30, maxWidth, maxLines: 1 });
     bottom -= drawLines(ctx, block, ARABIC, 6, bottom, 1.35, true) + 4;
   }
   ctx.fillStyle = '#ffffff';

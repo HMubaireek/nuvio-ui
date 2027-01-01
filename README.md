@@ -44,6 +44,8 @@ Then hide the old Kaptain rows, or both sets appear.
 
 ## Rows
 
+On the TV the row names and badges are in Arabic (`src/rows.js`). Descriptions are Arabic where TMDB has one, otherwise English.
+
 | # | Row | Source |
 |---|---|---|
 | 1 | Continue Watching | Built into Nuvio |

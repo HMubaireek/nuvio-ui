@@ -33,6 +33,8 @@ const tests = {
     assert.deepStrictEqual([foreign.title, foreign.arabic], ['Heat', 'حرارة']);
     const egyptian = normalize('movie', { title: 'السادة الأفاضل', original_title: 'السادة الأفاضل', translations: { translations: [t('en', 'The Gentlemen')] } });
     assert.deepStrictEqual([egyptian.title, egyptian.arabic], ['The Gentlemen', 'السادة الأفاضل']);
+    const described = normalize('movie', { title: 'X', overview: 'English', translations: { translations: [{ iso_639_1: 'ar', data: { overview: '' } }, { iso_639_1: 'ar', data: { overview: 'وصف' } }] } });
+    assert.strictEqual(described.overviewArabic, 'وصف');
     const latin = normalize('movie', { title: 'X', original_title: 'X', translations: { translations: [t('ar', 'X')] } });
     assert.strictEqual(latin.arabic, null);
   },
@@ -95,7 +97,7 @@ const tests = {
     assert.deepStrictEqual(titles['new-digital'], ['Just out']);
     assert.deepStrictEqual(titles['new-episodes'], ['Followed']);
     assert.deepStrictEqual(titles.returning, ['Followed']);
-    assert.strictEqual(rows.find((r) => r.id === 'returning').items[0].badge, 'Season 3 · 1 Feb');
+    assert.strictEqual(rows.find((r) => r.id === 'returning').items[0].badge, 'الموسم ٣، ١ فبراير');
     for (const row of rows) if (!['new-episodes', 'returning'].includes(row.id)) assert(!row.items.some((i) => i.title === 'Seen' || i.title === 'Followed'), row.id);
   },
   async 'title art keeps clear of every edge'() {

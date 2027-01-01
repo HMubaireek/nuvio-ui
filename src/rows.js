@@ -6,7 +6,9 @@ const { DAY, iso } = require('./tmdb');
 const { fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('./rules');
 
 const list = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lists', `${name}.json`), 'utf8'));
-const shortDate = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const shortDate = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const number = (n) => n.toLocaleString('ar-EG');
+const TONIGHT = 'اختيار الليلة';
 const unique = (items) => [...new Map(items.map((i) => [i.imdbId, i])).values()];
 
 /** Builds every row. Returns [{ id, type, name, items }] in home-screen order. */
@@ -70,12 +72,12 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const newEpisodes = followed
     .filter((i) => i.lastEpisode && i.lastEpisode.air_date >= dayOffset(-config.newEpisodeDays) && i.lastEpisode.air_date <= today)
     .sort((a, b) => b.lastEpisode.air_date.localeCompare(a.lastEpisode.air_date))
-    .map((i) => ({ ...i, badge: `S${i.lastEpisode.season_number} E${i.lastEpisode.episode_number} · ${shortDate(i.lastEpisode.air_date)}` }))
+    .map((i) => ({ ...i, badge: `الموسم ${number(i.lastEpisode.season_number)} الحلقة ${number(i.lastEpisode.episode_number)}، ${shortDate(i.lastEpisode.air_date)}` }))
     .slice(0, size);
   const returning = followed
     .filter((i) => i.nextEpisode && i.nextEpisode.episode_number === 1 && i.nextEpisode.season_number > 1 && i.nextEpisode.air_date > today)
     .sort((a, b) => a.nextEpisode.air_date.localeCompare(b.nextEpisode.air_date))
-    .map((i) => ({ ...i, badge: `Season ${i.nextEpisode.season_number} · ${shortDate(i.nextEpisode.air_date)}` }))
+    .map((i) => ({ ...i, badge: `الموسم ${number(i.nextEpisode.season_number)}، ${shortDate(i.nextEpisode.air_date)}` }))
     .slice(0, size);
 
   // --- Digital releases -------------------------------------------------------------------------
@@ -93,7 +95,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
     .filter((i) => votes(i) < 200 || rating(i) >= 6) // early ratings count only once there are enough
     .sort((a, b) => b.popularity - a.popularity).slice(0, size)
     .sort((a, b) => a.digital.localeCompare(b.digital))
-    .map((i) => ({ ...i, badge: `Digital · ${shortDate(i.digital)}` }));
+    .map((i) => ({ ...i, badge: `متاح ${shortDate(i.digital)}` }));
 
   // --- Discovery rows ---------------------------------------------------------------------------
   const taste = (i) => i.genres.some((g) => config.tasteGenres.includes(g));
@@ -127,26 +129,26 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
 
   // One pick first, then alternatives: pressing right on the remote is "show me another".
   const movies = unique([...wanted, ...hooks, ...masterminds, ...trueStories, ...twists, ...hindi, ...gems]).filter((i) => i.type === 'movie' && rating(i) >= 7);
-  const tonight = dailyShuffle(movies, today, 'tonight').slice(0, 10).map((i, n) => (n === 0 ? { ...i, badge: "Tonight's Pick" } : i));
+  const tonight = dailyShuffle(movies, today, 'tonight').slice(0, 10).map((i, n) => (n === 0 ? { ...i, badge: TONIGHT } : i));
 
   return [
-    { id: 'tonight', type: 'movie', name: "Tonight's Pick", items: tonight },
-    { id: 'new-digital', type: 'movie', name: 'New on Digital', items: newDigital },
-    { id: 'watchlist', type: 'movie', name: 'My Watchlist', items: wanted.slice(0, size) },
-    { id: 'new-episodes', type: 'series', name: 'New Episodes', items: newEpisodes },
-    { id: 'returning', type: 'series', name: 'Returning Soon', items: returning },
-    { id: 'short-series', type: 'series', name: 'Short Series', items: shortSeries },
-    { id: 'hooks', type: 'movie', name: 'Hooks in 10 Minutes', items: hooks },
-    { id: 'masterminds', type: 'movie', name: 'Masterminds and Cat-and-Mouse', items: masterminds },
-    { id: 'true-stories', type: 'movie', name: 'Gripping True Stories', items: trueStories },
-    { id: 'hindi', type: 'movie', name: 'Hindi Thrillers', items: hindi },
-    { id: 'twists', type: 'movie', name: 'Big Twist Endings', items: twists },
-    { id: 'because', type: 'movie', name: 'Because You Liked...', items: similar.slice(0, size) },
-    { id: 'under-100', type: 'movie', name: 'Under 100 Minutes', items: under100 },
-    { id: 'hidden-gems', type: 'movie', name: 'Hidden Gems', items: gems },
-    { id: 'coming-digital', type: 'movie', name: 'Coming Soon to Digital', items: comingDigital },
-    { id: 'egyptian-comedy', type: 'movie', name: 'Egyptian Comedy', items: egyptianComedy },
-    { id: 'recently-added', type: 'movie', name: 'Recently Added', items: recentlyAdded },
+    { id: 'tonight', type: 'movie', name: TONIGHT, items: tonight },
+    { id: 'new-digital', type: 'movie', name: 'جديد المشاهدة المنزلية', items: newDigital },
+    { id: 'watchlist', type: 'movie', name: 'قائمة المشاهدة', items: wanted.slice(0, size) },
+    { id: 'new-episodes', type: 'series', name: 'حلقات جديدة', items: newEpisodes },
+    { id: 'returning', type: 'series', name: 'مواسم جديدة قريبًا', items: returning },
+    { id: 'short-series', type: 'series', name: 'مسلسلات قصيرة', items: shortSeries },
+    { id: 'hooks', type: 'movie', name: 'تشدّك من أول ١٠ دقائق', items: hooks },
+    { id: 'masterminds', type: 'movie', name: 'عقول مدبّرة ومطاردات', items: masterminds },
+    { id: 'true-stories', type: 'movie', name: 'قصص حقيقية مشوّقة', items: trueStories },
+    { id: 'hindi', type: 'movie', name: 'إثارة هندية', items: hindi },
+    { id: 'twists', type: 'movie', name: 'نهايات غير متوقعة', items: twists },
+    { id: 'because', type: 'movie', name: 'لأنك أحببت…', items: similar.slice(0, size) },
+    { id: 'under-100', type: 'movie', name: 'أقل من ١٠٠ دقيقة', items: under100 },
+    { id: 'hidden-gems', type: 'movie', name: 'جواهر مخفية', items: gems },
+    { id: 'coming-digital', type: 'movie', name: 'قريبًا للمشاهدة المنزلية', items: comingDigital },
+    { id: 'egyptian-comedy', type: 'movie', name: 'كوميديا مصرية', items: egyptianComedy },
+    { id: 'recently-added', type: 'movie', name: 'أضيف مؤخرًا', items: recentlyAdded },
   ];
 }
 

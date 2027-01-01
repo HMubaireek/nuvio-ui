@@ -74,6 +74,7 @@ function normalize(type, d) {
     genres: (d.genres || []).map((g) => g.name),
     keywords,
     overview: d.overview || '',
+    overviewArabic: translations.filter((t) => t.iso_639_1 === 'ar').map((t) => t.data.overview).find((t) => HAS_ARABIC.test(t || '')) || null,
     date: d.release_date || d.first_air_date || '',
     runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || (d.last_episode_to_air && d.last_episode_to_air.runtime) || null,
     poster: d.poster_path,
