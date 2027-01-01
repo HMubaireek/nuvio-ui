@@ -22,9 +22,9 @@ const tests = {
   'private data drops episodes and survives packing'() {
     const data = fromCsv(
       'Const,Your Rating,Date Rated,Title Type\ntt1,8,2026-01-01,Movie\ntt2,7,2026-01-02,TV Episode\ntt3,9,2026-01-03,TV Mini Series\n',
-      'Const,Created,Title Type\ntt4,2026-01-01,TV Movie\n');
+      'Const,Created,Title Type\ntt4,2026-01-01,TV Movie\ntt5,2026-01-01,Video\ntt6,2026-01-01,Video Game\n');
     assert.deepStrictEqual(data.ratings.map((r) => [r.id, r.type]), [['tt1', 'movie'], ['tt3', 'series']]);
-    assert.strictEqual(data.watchlist[0].type, 'movie');
+    assert.deepStrictEqual(data.watchlist.map((w) => [w.id, w.type]), [['tt4', 'movie'], ['tt5', 'movie']]);
     assert.deepStrictEqual(unpack(pack(data)), data);
   },
   'titles: English first, Arabic from translation or original'() {
@@ -65,6 +65,8 @@ const tests = {
     const live = [{ tmdbId: 9, type: 'movie' }, { tmdbId: 1, type: 'movie' }, { tmdbId: 2, type: 'movie' }, { tmdbId: 1, type: 'series' }];
     const old = [{ id: 'tt1', tmdbId: 1, type: 'movie', added: '2020-01-01' }, { id: 'tt2', tmdbId: 2, type: 'movie', added: '2024-01-01' }, { id: 'tt3', tmdbId: null, type: 'movie', added: '2025-01-01' }];
     assert.deepStrictEqual(withDates(live, old, 'added').map((e) => `${e.type}${e.tmdbId}`), ['movie9', 'series1', 'movie2', 'movie1']);
+    const late = withDates([{ tmdbId: 9, type: 'movie' }, { tmdbId: 5, type: 'movie', imdbId: 'tt3' }], old, 'added');
+    assert.deepStrictEqual(late.map((e) => e.added), ['9999', '2025-01-01']);
   },
   async 'rows: watched titles hidden, except in followed shows'() {
     const base = { releases: [], genres: ['Thriller'], keywords: [], language: 'en', overview: 'x', poster: '/p', backdrop: '/b', episodes: 6, seasons: 1, runtime: 90, date: '2015-01-01' };

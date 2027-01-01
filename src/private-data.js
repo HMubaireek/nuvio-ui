@@ -5,7 +5,7 @@ const zlib = require('zlib');
 const { parseCsv } = require('./csv');
 
 const DIR = path.join(__dirname, '..', 'imdb-data');
-const kind = (titleType) => (/Series/.test(titleType) ? 'series' : /Movie/.test(titleType) ? 'movie' : null);
+const kind = (titleType) => (/Series/.test(titleType) ? 'series' : /Movie|Video$|TV Special/.test(titleType) ? 'movie' : null);
 
 function fromCsv(ratingsText, watchlistText) {
   const ratings = parseCsv(ratingsText)
