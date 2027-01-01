@@ -54,4 +54,14 @@ const cleanText = (text) => text
   .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\ufeff\ufffc\ufffd]/g, '')
   .trim();
 
-module.exports = { cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle };
+/**
+ * Splits a row into pages as [{ skip, items }]. Nuvio asks for the next one near the end of the row,
+ * and stops at an empty page, so there is always one last.
+ */
+function pages(items, size) {
+  const result = [];
+  for (let skip = 0; skip < items.length; skip += size) result.push({ skip, items: items.slice(skip, skip + size) });
+  return [...result, { skip: items.length, items: [] }];
+}
+
+module.exports = { pages, cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle };

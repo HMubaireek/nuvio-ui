@@ -54,7 +54,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const unwatched = priv.watchlist.filter((w) => !seen.has(w));
   const score = (w) => (imdb.get(w.id) || [w.score || 0])[0];
   const watchlistByRating = unwatched.slice().sort((a, b) => score(b) - score(a));
-  const wanted = (await resolve(watchlistByRating.slice(0, size * 8))).filter(ready).sort(byRating);
+  const wanted = (await resolve(watchlistByRating.slice(0, size * 3))).filter(ready).sort(byRating);
   const newest = unwatched.slice().sort((a, b) => b.added.localeCompare(a.added));
   const order = new Map(newest.flatMap((w, i) => keys(w).map((k) => [k, i])));
   const position = (i) => Math.min(...keys(i).map((k) => (order.has(k) ? order.get(k) : Infinity)));
@@ -94,7 +94,9 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   const comingDigital = (await digital(dayOffset(1), dayOffset(config.digitalWindowDays)))
     .filter((i) => votes(i) < 200 || rating(i) >= 6) // early ratings count only once there are enough
     .sort((a, b) => b.popularity - a.popularity).slice(0, size)
-    .sort((a, b) => a.digital.localeCompare(b.digital))
+    // The most awaited ones fill the first page; each part runs in date order.
+    .map((i, n) => ({ ...i, later: n >= config.pageSize }))
+    .sort((a, b) => a.later - b.later || a.digital.localeCompare(b.digital))
     .map((i) => ({ ...i, badge: `متاح ${shortDate(i.digital)}` }));
 
   // --- Discovery rows ---------------------------------------------------------------------------
@@ -113,7 +115,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
 
   // --- Because you liked: most recent film rated high enough, then the ones before it -----------
   const liked = priv.ratings.filter((r) => r.type === 'movie' && r.rating >= config.likedMinRating)
-    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
   let similar = [];
   for (const source of liked) {
     const id = source.tmdbId || await tmdb.fromImdb(source.id, 'movie');

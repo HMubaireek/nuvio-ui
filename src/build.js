@@ -9,7 +9,7 @@ const { loadAccount } = require('./account');
 const { buildRows } = require('./rows');
 const { getCached, pruneCache, mapLimit } = require('./http');
 const { arabicLabels } = require('./wikidata');
-const { cleanText } = require('./rules');
+const { cleanText, pages } = require('./rules');
 const art = require('./art');
 
 const ROOT = path.join(__dirname, '..');
@@ -111,7 +111,11 @@ async function main() {
   });
 
   let next = 0;
-  for (const row of rows) write(`catalog/${row.type}/${row.id}.json`, { metas: row.items.map(() => metas[next++]) });
+  for (const row of rows) {
+    for (const { skip, items } of pages(row.items.map(() => metas[next++]), config.pageSize)) {
+      write(`catalog/${row.type}/${row.id}${skip ? `/skip=${skip}` : ''}.json`, { metas: items });
+    }
+  }
   write('manifest.json', {
     id: 'com.hmubaireek.nuvio-ui',
     version: '1.0.0',
@@ -120,7 +124,7 @@ async function main() {
     resources: ['catalog', { name: 'meta', types: ['movie', 'series'], idPrefixes: ['tt'] }],
     types: ['movie', 'series'],
     idPrefixes: ['tt'],
-    catalogs: rows.map(({ id, type, name }) => ({ id, type, name })),
+    catalogs: rows.map(({ id, type, name }) => ({ id, type, name, pageSize: config.pageSize, extra: [{ name: 'skip' }] })),
   });
   write('.nojekyll', Buffer.from(''));
   console.log(`\n${rows.length} rows, ${details.size} titles, ${missing.size} without an Arabic name, ${new Set(jobs.filter(({ item }) => !item.overviewArabic).map(({ item }) => item.imdbId)).size} without an Arabic description`);

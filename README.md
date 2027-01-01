@@ -82,7 +82,7 @@ On the TV the row names and badges are in Arabic (`src/rows.js`). Descriptions a
 - Arabic names come from TMDB, then Wikidata. `lists/arabic-titles.json`: `{"tt0113277": "حرارة"}` adds or corrects one. `npm run build -- --list-missing`
   prints titles without one.
 - `lists/hidden.json`: `{"id": "tt0113277", "title": "Heat"}` hides a title from every row.
-- `config.json`: row size, rating limits, date windows.
+- `config.json`: row size (`rowSize`, loaded `pageSize` at a time as you scroll), rating limits, date windows.
 
 ## Credits
 

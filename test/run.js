@@ -4,7 +4,7 @@ const assert = require('assert');
 const { parseCsv } = require('../src/csv');
 const { fromCsv, pack, unpack } = require('../src/private-data');
 const { normalize } = require('../src/tmdb');
-const { cleanText, fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
+const { cleanText, pages, fitsTaste, isAvailable, digitalDate, dailyShuffle } = require('../src/rules');
 const { withDates } = require('../src/account');
 const { buildRows } = require('../src/rows');
 const art = require('../src/art');
@@ -18,6 +18,10 @@ const tests = {
   'text loses invisible characters but keeps Arabic joiners'() {
     assert.strictEqual(cleanText('\u2028One\r\ntwo\u200b'), 'One\ntwo');
     assert.strictEqual(cleanText('\u200fمی\u200cخواهم'), '\u200fمی\u200cخواهم');
+  },
+  'rows split into pages that end with an empty one'() {
+    assert.deepStrictEqual(pages([1, 2, 3], 2), [{ skip: 0, items: [1, 2] }, { skip: 2, items: [3] }, { skip: 3, items: [] }]);
+    assert.deepStrictEqual(pages([1, 2], 2), [{ skip: 0, items: [1, 2] }, { skip: 2, items: [] }]);
   },
   'private data drops episodes and survives packing'() {
     const data = fromCsv(

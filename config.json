@@ -1,5 +1,6 @@
 {
-  "rowSize": 20,
+  "rowSize": 100,
+  "pageSize": 20,
   "minVotes": 1000,
   "followMinRating": 7,
   "likedMinRating": 7,
