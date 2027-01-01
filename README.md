@@ -51,7 +51,7 @@ On the TV the row names and badges are in Arabic (`src/rows.js`). Descriptions a
 | 1 | Continue Watching | Built into Nuvio |
 | 2 | Tonight's Pick | One pick a day, then nine alternatives: press right for another |
 | 3 | New on Digital | TMDB digital dates in the last 60 days, IMDb 6.5+ |
-| 4 | My Watchlist | TMDB watchlist, highest IMDb rating first |
+| 4 | My Watchlist | TMDB watchlist, newest addition first |
 | 5 | New Episodes | Followed shows with an episode in the last 30 days |
 | 6 | Returning Soon | Followed shows with a dated new season |
 | 7 | Short Series | 4 to 8 episodes, IMDb 7.5+ |
@@ -62,7 +62,7 @@ On the TV the row names and badges are in Arabic (`src/rows.js`). Descriptions a
 | 15 | Hidden Gems | IMDb 7+, under 50,000 votes |
 | 16 | Coming Soon to Digital | Dated digital releases in the next 60 days |
 | 17 | Egyptian Comedy | IMDb 7+ |
-| 18 | Recently Added | Newest additions to your TMDB watchlist |
+| 18 | Top of My Watchlist | TMDB watchlist, highest IMDb rating first |
 
 "Followed" means a series you rated 7+ or put on your watchlist, plus anything in `lists/following.json`.
 

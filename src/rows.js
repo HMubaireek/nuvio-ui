@@ -134,7 +134,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
   return [
     { id: 'tonight', type: 'movie', name: TONIGHT, items: tonight },
     { id: 'new-digital', type: 'movie', name: 'جديد المشاهدة المنزلية', items: newDigital },
-    { id: 'watchlist', type: 'movie', name: 'قائمة المشاهدة', items: wanted.slice(0, size) },
+    { id: 'watchlist', type: 'movie', name: 'قائمة المشاهدة', items: recentlyAdded },
     { id: 'new-episodes', type: 'series', name: 'حلقات جديدة', items: newEpisodes },
     { id: 'returning', type: 'series', name: 'مواسم جديدة قريبًا', items: returning },
     { id: 'short-series', type: 'series', name: 'مسلسلات قصيرة', items: shortSeries },
@@ -148,7 +148,7 @@ async function buildRows({ tmdb, imdb, priv, config, now }) {
     { id: 'hidden-gems', type: 'movie', name: 'جواهر مخفية', items: gems },
     { id: 'coming-digital', type: 'movie', name: 'قريبًا للمشاهدة المنزلية', items: comingDigital },
     { id: 'egyptian-comedy', type: 'movie', name: 'كوميديا مصرية', items: egyptianComedy },
-    { id: 'recently-added', type: 'movie', name: 'أضيف مؤخرًا', items: recentlyAdded },
+    { id: 'watchlist-top', type: 'movie', name: 'الأعلى تقييمًا في قائمتي', items: wanted.slice(0, size) },
   ];
 }
 

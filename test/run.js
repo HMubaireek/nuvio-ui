@@ -88,14 +88,15 @@ const tests = {
     console.warn = () => {};
     const rows = await buildRows({
       tmdb, now: NOW, config: require('../config.json'),
-      imdb: new Map(Object.keys(ids).map((id) => [id, [8.5, 9000]])),
+      imdb: new Map(Object.keys(ids).map((id) => [id, [id === 'tt11' ? 9 : 8.5, 9000]])),
       priv: {
         ratings: [{ id: 'tt10', type: 'movie', rating: 8, date: '2026-01-01' }, { id: 'tt20', type: 'series', rating: 9, date: '2026-01-01' }],
-        watchlist: [{ id: 'tt11', type: 'movie', added: '2026-01-01' }],
+        watchlist: [{ id: 'tt11', type: 'movie', added: '2026-01-01' }, { id: 'tt12', type: 'movie', added: '2026-02-01' }],
       },
     }).finally(() => { console.warn = warn; });
     const titles = Object.fromEntries(rows.map((r) => [r.id, r.items.map((i) => i.title)]));
-    assert.deepStrictEqual(titles.watchlist, ['Wanted']);
+    assert.deepStrictEqual(titles.watchlist, ['Just out', 'Wanted']); // by date added
+    assert.deepStrictEqual(titles['watchlist-top'], ['Wanted', 'Just out']); // by rating
     assert.deepStrictEqual(titles['new-digital'], ['Just out']);
     assert.deepStrictEqual(titles['new-episodes'], ['Followed']);
     assert.deepStrictEqual(titles.returning, ['Followed']);
